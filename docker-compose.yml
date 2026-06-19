@@ -1,0 +1,62 @@
+services:
+
+  postgres:
+    image: postgres:15
+    environment:
+      POSTGRES_DB: iicpc_telemetry
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  submission-service:
+    build: ./submission-service
+    ports:
+      - "8000:8000"
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+    depends_on:
+      - bot-fleet
+    environment:
+      - BOT_FLEET_URL=http://bot-fleet:8001
+
+  bot-fleet:
+    build: ./bot_fleet
+    ports:
+      - "8001:8001"
+    depends_on:
+      - telemetry
+    environment:
+      - TELEMETRY_URL=http://telemetry:8002
+
+  telemetry:
+    build: ./telemetry
+    ports:
+      - "8002:8002"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      - DB_HOST=postgres
+      - DB_PASSWORD=postgres
+
+  leaderboard:
+    build: ./leaderboard
+    ports:
+      - "8003:8003"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      - DB_HOST=postgres
+      - DB_PASSWORD=postgres
+
+volumes:
+  pgdata:

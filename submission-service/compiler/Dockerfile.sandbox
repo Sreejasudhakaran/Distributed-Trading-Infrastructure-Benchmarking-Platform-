@@ -1,0 +1,14 @@
+FROM ubuntu:22.04
+
+RUN apt-get update && apt-get install -y \
+    g++ \
+    && rm -rf /var/lib/apt/lists/*
+
+WORKDIR /app
+
+# Contestant's compiled binary will be copied here at runtime
+COPY submission.cpp .
+
+RUN g++ -O2 -o submission submission.cpp
+
+CMD ["./submission"]
